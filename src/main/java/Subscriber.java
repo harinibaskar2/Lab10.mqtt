@@ -42,18 +42,8 @@ public class Subscriber implements Runnable, MqttCallback {
 		} catch (MqttException e) {
 			System.out.println("📥 MQTT error: " + e.getMessage());
 		} catch (InterruptedException e) {
-			System.out.println("📥 Demo interrupted.");
 			Thread.currentThread().interrupt();
-		} finally {
-			if (client != null && client.isConnected()) {
-				try {
-					client.disconnect();
-					System.out.println("📥 Disconnected from broker.");
-				} catch (MqttException e) {
-					System.err.println("📥 Error disconnecting: " + e.getMessage());
-				}
-			}
-		}
+		} 
 	}
 	
 	@Override
@@ -65,15 +55,25 @@ public class Subscriber implements Runnable, MqttCallback {
 	public void messageArrived(String topic, MqttMessage message) {
 		String payload = new String(message.getPayload());
 		System.out.println("📥 Delivery :: " + "[" + topic + " : " + message.getQos() + "] :: " + payload);
+
+		String[] parts = payload.split(",");
+		if (parts.length != 3) return;
+
+		String color = parts[0];
+		int x = Integer.parseInt(parts[1]);
+		int y = Integer.parseInt(parts[2]);
+
+		Blackboard bb = Blackboard.getInstance();
+		if (color.equals("RED")) {
+			bb.setRed(x, y);
+		} else if (color.equals("BLUE")) {
+			bb.setBlue(x, y);
+		}
 	}
 	
 	@Override
 	public void deliveryComplete(IMqttDeliveryToken token) {
-		try {
-			System.out.println("📥 Delivery complete for: " + token.getMessageId());
-		} catch (Exception e) {
-			System.out.println("📥 Delivery complete, but failed to get message ID.");
-		}
+		
 	}
 	
 }

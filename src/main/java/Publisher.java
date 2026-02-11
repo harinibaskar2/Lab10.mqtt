@@ -12,6 +12,8 @@ public class Publisher implements Runnable {
 	
 	private String broker;
 	private String[] topics;
+
+	private MqttClient client;
 	
 	public Publisher(String brokerUrl, String[] topics) {
 		this.broker = brokerUrl;
@@ -20,45 +22,40 @@ public class Publisher implements Runnable {
 	
 	@Override
 	public void run() {
-		MqttClient client = null;
 		try {
-			// 1. generate a unique clientID and connect to broker
 			String clientId = MqttClient.generateClientId();
 			client = new MqttClient(broker, clientId);
 			client.connect();
 			System.out.println("↗️ Connected to broker: " + broker);
 			
-			// publish messages periodically
-			int counter = 0;
-			while (counter < 10) {
-				String content = "This is message " + counter + " from Harini";
-				MqttMessage message = new MqttMessage(content.getBytes());
-				message.setQos(2);
-				if (client.isConnected()) {
-					for (String topic : topics) {
-						client.publish(topic, message);
-						System.out.println("↗️ published to " + topic + ": " + message);
-						
-					}
-				}
-				counter++;
+			
+			while (true) {
 				Thread.sleep(1000);
 			}
+			
 		} catch (MqttException e) {
 			System.out.println("↗️ MQTT error: " + e.getMessage());
 			e.printStackTrace();
 		} catch (InterruptedException e) {
 			System.out.println("↗️ Demo interrupted.");
 			Thread.currentThread().interrupt();
-		} finally {
-			if (client != null && client.isConnected()) {
-				try {
-					client.disconnect();
-					System.out.println("↗️ Disconnected from broker.");
-				} catch (MqttException e) {
-					System.err.println("↗️ Error disconnecting: " + e.getMessage());
-				}
-			}
+		} 
+	}
+
+	public void sendMove(String topic, String color, int x, int y) {
+		try {
+			if (client == null || !client.isConnected())
+				return;
+
+			// "Red,X,Y" - like he said in lab on the board
+			String content = color + "," + x + "," + y;
+			MqttMessage message = new MqttMessage(content.getBytes());
+			message.setQos(2);
+
+			client.publish(topic, message);
+			System.out.println("↗️ published to " + topic + ": " + content);
+		} catch (MqttException e) {
+			System.out.println("↗️ Publish error: " + e.getMessage());
 		}
 	}
 	
